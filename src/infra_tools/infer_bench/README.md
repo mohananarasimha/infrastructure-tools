@@ -151,6 +151,30 @@ Summary: CRITICAL=1  HIGH=2
 }
 ```
 
+## Verified Against a Queueing Server
+
+The mock server cannot queue, so it cannot show coordinated omission. To check that, and the accounting, `infer-bench` was run against the [Lab 06 engine](https://github.com/mohananarasimha/sre-reliability-labs/tree/main/labs/06-llm-inference-hol-blocking) from `sre-reliability-labs`. That engine is a simulated OpenAI-compatible SSE server with 8 decode slots, a FIFO queue, and 10 ms per token. With `--max-tokens 64`, one request holds a slot for ~0.66 s, so capacity is ~12.2 req/s.
+
+Every run used 300 requests and `--slo-ttft-p95-ms 500`. Raw reports and the engine's `/stats` after each run are in [`examples/infer-bench-lab06/`](../../../examples/infer-bench-lab06/).
+
+| Run | Engine policy | Duration | Output tok/s | TTFT p50 / p95 | E2E p95 | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--concurrency 8` (closed-loop) | `fifo` | 25.2 s | 761.6 | 28 / 37 ms | 673 ms | PASS |
+| `--rate 16 --max-concurrency 512` (open-loop) | `fifo` | 24.9 s | 769.8 | 2,752 / 5,320 ms | 5,952 ms | FAIL `IB001` |
+| `--rate 16 --max-concurrency 512 --max-error-rate 0.05` | `admission` | 19.9 s | – | 675 / 795 ms (239 streams) | – | FAIL `IB005` (61 × `http_429`, 20.3%), `IB001` |
+
+- **Coordinated omission, measured.** Both `fifo` runs pushed the same throughput through the same server, but they reported TTFT p95 values 144× apart. With 8 closed-loop workers and 8 slots, no request ever waits for a slot: a worker sends its next request only after the last one finished. So the closed-loop run measures an idle queue at the server's own pace (11.9 req/s). The open-loop run keeps arriving at 16 req/s and measures the queue that users at that rate would see. Its sends stayed on schedule (p95 send delay 0.98 ms, max 42.8 ms, `cap_saturated=false`), so the latency is the server's, not the client's.
+- **Accounting matches the server.** In all three runs, `infer-bench`'s succeeded / `http_429` / output-token counts equal the engine's `completed_total` / `rejected_429_total` / `tokens_delivered_total` exactly. The numbers were 300 / 0 / 19,200 for both `fifo` runs and 239 / 61 / 15,296 for `admission`. Token counts came from `usage` (`token_count_label=usage`).
+- ITL p50 was 10.01 ms in every run, against the engine's configured 10 ms per token.
+
+```bash
+# In sre-reliability-labs/labs/06-llm-inference-hol-blocking:
+POLICY=fifo docker compose up -d --wait engine        # 127.0.0.1:8087
+# Here:
+uv run infer-bench run --url http://127.0.0.1:8087 --model sim --requests 300 \
+  --rate 16 --max-concurrency 512 --max-tokens 64 --timeout 30 --slo-ttft-p95-ms 500
+```
+
 ## Exit Codes
 
 | Code | Meaning |

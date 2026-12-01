@@ -1,0 +1,70 @@
+{
+  "tool": "infer-bench",
+  "target": "http://127.0.0.1:8087/v1/chat/completions",
+  "summary": {
+    "documents_scanned": 300,
+    "total_findings": 1,
+    "by_severity": {
+      "CRITICAL": 0,
+      "HIGH": 1,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "INFO": 0
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "IB001",
+      "severity": "HIGH",
+      "resource": "Endpoint/sim",
+      "location": "http://127.0.0.1:8087/v1/chat/completions",
+      "message": "TTFT p95=5320.29ms exceeded SLO <= 500.00ms (p50=2752.34ms, p99=5620.46ms).",
+      "remediation": "Reduce prefill queue depth, tune max_num_batched_tokens / prefix caching, or scale inference replicas."
+    }
+  ],
+  "passed": false,
+  "metrics": {
+    "mode": "open-loop-fixed",
+    "target_url": "http://127.0.0.1:8087/v1/chat/completions",
+    "model": "sim",
+    "duration_s": 24.943,
+    "total_requests": 300,
+    "succeeded": 300,
+    "failed": 0,
+    "error_rate": 0.0,
+    "errors_by_class": {},
+    "total_output_tokens": 19200,
+    "token_count_label": "usage",
+    "aggregate_tokens_per_sec": 769.75,
+    "per_request_tps_p50": 18.93,
+    "per_request_tps_p95": 76.78,
+    "ttft": {
+      "count": 300,
+      "p50_ms": 2752.34,
+      "p95_ms": 5320.29,
+      "p99_ms": 5620.46,
+      "max_ms": 5649.47
+    },
+    "itl": {
+      "count": 18900,
+      "p50_ms": 10.01,
+      "p95_ms": 11.75,
+      "p99_ms": 13.18,
+      "max_ms": 87.97
+    },
+    "max_stall_ms": 87.97,
+    "e2e": {
+      "count": 300,
+      "p50_ms": 3381.73,
+      "p95_ms": 5952.49,
+      "p99_ms": 6255.0,
+      "max_ms": 6281.7
+    },
+    "schedule": {
+      "delayed_sends": 0,
+      "max_send_delay_ms": 42.8,
+      "p95_send_delay_ms": 0.98,
+      "cap_saturated": false
+    }
+  }
+}
