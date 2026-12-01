@@ -32,6 +32,11 @@ uv run pg-diag inspect --no-query-text          # do not collect SQL text at all
 uv run pg-diag snapshot > incident.json         # save now, analyze later
 uv run pg-diag inspect --fixture incident.json
 uv run pg-diag rules
+
+# SARIF for GitHub code scanning. Results attach to line 1 of the fixture, or of
+# --sarif-artifact <repo file> for live runs; without one, GitHub cannot display them.
+uv run pg-diag inspect --fixture incident.json --format sarif > pg-diag.sarif
+uv run pg-diag inspect --format sarif --sarif-artifact db/README.md > pg-diag.sarif
 ```
 
 ### Required privileges

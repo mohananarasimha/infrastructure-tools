@@ -9,7 +9,7 @@ This repository implements four standalone Python CLI utilities inside one `uv`-
 - `k8s-guard` (Complete): Static K8s manifest reliability, security, and GPU-hygiene linter.
 - `k8s-triage` (Complete): K8s pod, event, probe, and node-condition root-cause correlator.
 - `infer-bench` (Complete): Async streaming TTFT/ITL/throughput and reliability analyzer for OpenAI-compatible/vLLM endpoints.
-- `pg-diag`: Read-only PostgreSQL lock-tree, pool-saturation, and idle-in-transaction diagnostics.
+- `pg-diag` (Complete): Read-only PostgreSQL lock-tree, pool-saturation, and idle-in-transaction diagnostics.
 
 ## Architecture & Conventions
 
@@ -17,6 +17,7 @@ This repository implements four standalone Python CLI utilities inside one `uv`-
 - **Shared core** (`src/infra_tools/core/`):
   - `models.py`: `Severity`, `ExitCode`, `OutputFormat`, `Finding`, `ReportSummary`, `ToolReport`.
   - `output.py`: Deterministic JSON serialization and non-truncating Rich text block formatting.
+  - `sarif.py`: SARIF 2.1.0 renderer (`--format sarif`) used by `k8s-guard` and `pg-diag`; `.github/workflows/code-scanning.yml` uploads it.
 - **Exit-code contract**:
   - `0`: Healthy / checks passed.
   - `1`: Policy findings or SLO threshold breaches.

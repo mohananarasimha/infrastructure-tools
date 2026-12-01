@@ -12,7 +12,7 @@ flowchart LR
     CLI --> IB["infer-bench\nSSE/vLLM Latency & SLO Probe"]
     CLI --> PG["pg-diag\nPostgres Lock & Pool Analyzer"]
 
-    KG --> OUT["Deterministic Output\n--format table | json\nExit Codes: 0 / 1 / 2"]
+    KG --> OUT["Deterministic Output\n--format table | json | sarif\nExit Codes: 0 / 1 / 2"]
     KT --> OUT
     IB --> OUT
     PG --> OUT
@@ -69,6 +69,9 @@ uv run k8s-guard scan tests/fixtures/k8s_guard/hardened_deployment.yaml
 
 # Scan a directory of manifests with JSON output for CI
 uv run k8s-guard scan ./k8s/manifests --format json --fail-on high
+
+# SARIF 2.1.0 for GitHub code scanning (see "GitHub Code Scanning" below)
+uv run k8s-guard scan ./k8s/manifests --format sarif > k8s-guard.sarif
 
 # Pipe rendered Helm manifests via stdin
 helm template my-release ./charts/my-app | uv run k8s-guard scan -
@@ -387,6 +390,29 @@ export PG_DIAG_DSN="host=127.0.0.1 port=5432 dbname=app user=diag"   # password 
 uv run pg-diag inspect                      # exit 0 clean, 1 findings, 2 error
 uv run pg-diag snapshot > incident.json     # capture now, analyze later with --fixture
 uv run pg-diag rules
+uv run pg-diag inspect --fixture incident.json --format sarif > pg-diag.sarif
 ```
+
+---
+
+## GitHub Code Scanning (SARIF)
+
+`k8s-guard scan` and `pg-diag inspect` accept `--format sarif` and write one SARIF 2.1.0 run to stdout. Exit codes are unchanged (`1` still means findings), so CI has to tolerate `1` and fail only on `2`. [`.github/workflows/code-scanning.yml`](.github/workflows/code-scanning.yml) does that and uploads both files with `github/codeql-action/upload-sarif@v4`. It scans the synthetic, intentionally flawed inputs in [`examples/code-scanning/`](examples/code-scanning/), so this repository's Security tab always shows example alerts.
+
+| | `k8s-guard` | `pg-diag` |
+| --- | --- | --- |
+| File location | `path:line` of each finding | Line 1 of the `--fixture` file, or of `--sarif-artifact <repo file>` |
+| Without a file | `scan -` (stdin): results get only a logical location and a stderr warning | Live server without `--sarif-artifact`: same |
+| Fingerprint | Rule, file, resource, message | Rule, resource |
+| Level | `CRITICAL`/`HIGH` → `error`, `MEDIUM` → `warning`, `LOW` → `note` | same |
+
+GitHub displays a result only if it has a file location, which is why the stdin and live cases warn.
+
+**Verified on GitHub** ([PR #8](https://github.com/mohananarasimha/infrastructure-tools/pull/8)). Both files validate against the schemastore SARIF 2.1.0 schema. The upload created 7 alerts: 5 from k8s-guard at the same lines as the CLI output, and 2 from pg-diag on the fixture. A commit then pinned the image (fixing KG001) and added a line at the top. Results:
+
+- **GitHub's default fingerprint** (hash of the flagged line and the lines after it): KG001 closed, but KG004 also closed and reopened as a new alert. KG004 points at `- name: web`, and the edited image line sits right below it.
+- **Tool-supplied fingerprints** (current behaviour): only KG001 closed. The other four kept their alert numbers at the shifted lines. Reverting the fix reopened the same alert number.
+
+Limitations: pg-diag findings describe a live server, so their "file" is just an anchor, and their alerts track `(rule, resource)`; a new pid is a new alert. Uploads from fork pull requests get a read-only token and will fail; the workflow is meant for same-repo branches and `main`.
 
 
