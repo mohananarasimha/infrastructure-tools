@@ -1,0 +1,80 @@
+{
+  "tool": "infer-bench",
+  "target": "http://127.0.0.1:8087/v1/chat/completions",
+  "summary": {
+    "documents_scanned": 300,
+    "total_findings": 2,
+    "by_severity": {
+      "CRITICAL": 1,
+      "HIGH": 1,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "INFO": 0
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "IB005",
+      "severity": "CRITICAL",
+      "resource": "Endpoint/sim",
+      "location": "http://127.0.0.1:8087/v1/chat/completions",
+      "message": "Error rate=20.33% (61/300) exceeded SLO <= 5.00%. Errors: http_429=61.",
+      "remediation": "Inspect rate limits (HTTP 429), backend saturation (HTTP 5xx/timeouts), and streaming proxy timeouts (truncated/malformed SSE)."
+    },
+    {
+      "rule_id": "IB001",
+      "severity": "HIGH",
+      "resource": "Endpoint/sim",
+      "location": "http://127.0.0.1:8087/v1/chat/completions",
+      "message": "TTFT p95=794.54ms exceeded SLO <= 500.00ms (p50=674.55ms, p99=817.99ms).",
+      "remediation": "Reduce prefill queue depth, tune max_num_batched_tokens / prefix caching, or scale inference replicas."
+    }
+  ],
+  "passed": false,
+  "metrics": {
+    "mode": "open-loop-fixed",
+    "target_url": "http://127.0.0.1:8087/v1/chat/completions",
+    "model": "sim",
+    "duration_s": 19.919,
+    "total_requests": 300,
+    "succeeded": 239,
+    "failed": 61,
+    "error_rate": 0.2033,
+    "errors_by_class": {
+      "http_429": 61
+    },
+    "total_output_tokens": 15296,
+    "token_count_label": "usage",
+    "aggregate_tokens_per_sec": 767.9,
+    "per_request_tps_p50": 48.96,
+    "per_request_tps_p95": 79.36,
+    "ttft": {
+      "count": 239,
+      "p50_ms": 674.55,
+      "p95_ms": 794.54,
+      "p99_ms": 817.99,
+      "max_ms": 822.02
+    },
+    "itl": {
+      "count": 15057,
+      "p50_ms": 10.0,
+      "p95_ms": 11.58,
+      "p99_ms": 12.65,
+      "max_ms": 29.56
+    },
+    "max_stall_ms": 29.56,
+    "e2e": {
+      "count": 239,
+      "p50_ms": 1307.29,
+      "p95_ms": 1426.28,
+      "p99_ms": 1450.01,
+      "max_ms": 1454.99
+    },
+    "schedule": {
+      "delayed_sends": 0,
+      "max_send_delay_ms": 20.84,
+      "p95_send_delay_ms": 0.9,
+      "cap_saturated": false
+    }
+  }
+}

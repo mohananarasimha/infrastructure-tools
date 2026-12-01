@@ -364,6 +364,8 @@ uv run pytest -v
 
 See [`src/infra_tools/infer_bench/README.md`](src/infra_tools/infer_bench/README.md) for full metric definitions, coordinated-omission rationale, mock server options, real 80-column text/JSON examples, and limitations.
 
+Checked against a real queueing server (the `sre-reliability-labs` Lab 06 engine, 8 slots). At the same throughput, closed-loop `--concurrency 8` reported TTFT p95 = 37 ms, while open-loop 16 req/s reported 5,320 ms. Request, 429 and token counts matched the server's counters exactly. See [Verified Against a Queueing Server](src/infra_tools/infer_bench/README.md#verified-against-a-queueing-server).
+
 ### Quick Start
 
 ```bash

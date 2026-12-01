@@ -1,0 +1,1 @@
+{"admitted_total": 239, "rejected_429_total": 61, "completed_total": 239, "dropped_in_queue_total": 0, "cancelled_running_total": 0, "tokens_delivered_total": 15296, "tokens_wasted_total": 0, "policy": "admission", "slots": 8, "queued": 0, "running": 0, "running_long": 0, "predicted_wait_s": 0.0}
