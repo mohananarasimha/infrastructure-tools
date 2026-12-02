@@ -1,0 +1,17 @@
+{
+  "tool": "k8s-triage",
+  "target": "live:kind-idp-local/exp09-triage",
+  "summary": {
+    "documents_scanned": 3,
+    "total_findings": 0,
+    "by_severity": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "INFO": 0
+    }
+  },
+  "findings": [],
+  "passed": true
+}

@@ -1,0 +1,26 @@
+{
+  "tool": "k8s-triage",
+  "target": "live:kind-idp-local/exp09-triage",
+  "summary": {
+    "documents_scanned": 3,
+    "total_findings": 1,
+    "by_severity": {
+      "CRITICAL": 0,
+      "HIGH": 1,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "INFO": 0
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "KT003",
+      "severity": "HIGH",
+      "resource": "Pod/exp09-triage/pause",
+      "location": "container/pause",
+      "message": "Container 'pause' failed to pull image 'registry.k8s.io/pause:tag-does-not-exist-exp09' (ErrImagePull). Detail: Error: ImagePullBackOff",
+      "remediation": "Verify image name and tag exist in the registry, confirm imagePullSecrets credentials, and check cluster egress to the registry."
+    }
+  ],
+  "passed": false
+}
