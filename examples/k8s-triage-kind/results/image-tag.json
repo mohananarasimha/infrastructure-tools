@@ -1,0 +1,26 @@
+{
+  "tool": "k8s-triage",
+  "target": "live:kind-idp-local/k8s-triage-live",
+  "summary": {
+    "documents_scanned": 3,
+    "total_findings": 1,
+    "by_severity": {
+      "CRITICAL": 0,
+      "HIGH": 1,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "INFO": 0
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "KT003",
+      "severity": "HIGH",
+      "resource": "Pod/k8s-triage-live/app",
+      "location": "container/app",
+      "message": "Container 'app' failed to pull image 'registry.k8s.io/pause:tag-does-not-exist' (ErrImagePull). Detail: Failed to pull image \"registry.k8s.io/pause:tag-does-not-exist\": rpc error: code = NotFound desc = failed to pull and unpack image \"registry.k8s.io/pause:tag-does-not-exist\": failed to resolve reference \"registry.k8s.io/pause:tag-does-not-exist\": registry.k8s.io/pause:tag-does-not-exist: not found",
+      "remediation": "Verify image name and tag exist in the registry, confirm imagePullSecrets credentials, and check cluster egress to the registry."
+    }
+  ],
+  "passed": false
+}

@@ -1,0 +1,1 @@
+{"image": "registry.k8s.io/pause:3.10", "phase": "Pending", "waiting_reason": null, "waiting_message": "", "restart_count": null, "pod_scheduled": "False"}

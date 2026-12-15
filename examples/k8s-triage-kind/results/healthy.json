@@ -1,6 +1,6 @@
 {
   "tool": "k8s-triage",
-  "target": "live:kind-idp-local/exp09-triage",
+  "target": "live:kind-idp-local/k8s-triage-live",
   "summary": {
     "documents_scanned": 3,
     "total_findings": 0,
