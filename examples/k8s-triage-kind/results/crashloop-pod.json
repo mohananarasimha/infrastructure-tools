@@ -1,0 +1,1 @@
+{"image": "registry.k8s.io/e2e-test-images/busybox:1.36.1-1", "phase": "Running", "waiting_reason": "CrashLoopBackOff", "waiting_message": "back-off 10s restarting failed container=app pod=app_k8s-triage-live(dd364c46-2e06-4a1a-9ef7-7a93aaf43a3d)", "restart_count": 1, "pod_scheduled": "True"}

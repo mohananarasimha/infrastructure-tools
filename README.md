@@ -349,14 +349,17 @@ uv run pytest -v
 
 ### Verified on kind
 
-Live on `kind-idp-local` (Kubernetes v1.35.0, both nodes Ready). One namespace, one pod. The only change was the image tag. Reports are in [`examples/k8s-triage-kind/`](examples/k8s-triage-kind/).
+Live on `kind-idp-local` (Kubernetes v1.35.0, both nodes Ready). One namespace, one pod per case, one fault per case. Reports are in [`examples/k8s-triage-kind/`](examples/k8s-triage-kind/).
 
-| Tag | Pod | `k8s-triage` (`--fail-on high`) |
+| Case | Pod | `k8s-triage` (`--fail-on high`) |
 | --- | --- | --- |
-| `pause:3.10` | Running | exit 0, 0 findings |
-| `pause:tag-does-not-exist-exp09` | Pending, `ErrImagePull` | exit 1, one `KT003` HIGH on `Pod/exp09-triage/pause` |
+| healthy (`pause:3.10`) | Running | exit 0, 0 findings |
+| tag that does not exist | Pending, `ErrImagePull` | exit 1, one `KT003` HIGH |
+| env from a missing ConfigMap | Pending, `CreateContainerConfigError` | exit 1, one `KT004` HIGH |
+| container exits 1 on start | `CrashLoopBackOff`, 1 restart | exit 1, one `KT002` HIGH |
+| requests 64 CPUs | Pending, `PodScheduled=False` | exit 1, one `KT005` HIGH |
 
-The finding names the bad tag and `ErrImagePull`. Its event detail was `Error: ImagePullBackOff`. The good run scanned the pod and both nodes and reported nothing.
+Each fault produced exactly the expected rule and no other. The healthy run scanned the pod and both nodes and reported nothing.
 
 ### Known Limitations
 

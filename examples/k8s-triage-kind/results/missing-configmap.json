@@ -1,0 +1,26 @@
+{
+  "tool": "k8s-triage",
+  "target": "live:kind-idp-local/k8s-triage-live",
+  "summary": {
+    "documents_scanned": 3,
+    "total_findings": 1,
+    "by_severity": {
+      "CRITICAL": 0,
+      "HIGH": 1,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "INFO": 0
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "KT004",
+      "severity": "HIGH",
+      "resource": "Pod/k8s-triage-live/app",
+      "location": "container/app",
+      "message": "Container 'app' failed container creation (CreateContainerConfigError). Detail: configmap \"app-settings\" not found",
+      "remediation": "Verify referenced ConfigMaps, Secrets, ServiceAccounts, and securityContext/runtime constraints in the target namespace."
+    }
+  ],
+  "passed": false
+}

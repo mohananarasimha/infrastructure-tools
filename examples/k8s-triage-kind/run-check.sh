@@ -1,22 +1,48 @@
 #!/usr/bin/env bash
 # Live check of k8s-triage on kind-idp-local.
-# One namespace, one pod. The only change between runs is the image tag.
+# One namespace, one pod per case. Each case changes one thing in the pod spec.
 #
-#   run-check.sh good     # registry.k8s.io/pause:3.10
-#   run-check.sh bad      # registry.k8s.io/pause:tag-does-not-exist-exp09
+#   run-check.sh healthy             # pause:3.10, no fault
+#   run-check.sh image-tag           # tag that does not exist        -> KT003
+#   run-check.sh missing-configmap   # env from a ConfigMap not there -> KT004
+#   run-check.sh crashloop           # container exits 1 on start    -> KT002
+#   run-check.sh unschedulable       # requests 64 CPUs               -> KT005
 set -euo pipefail
 
-MODE="${1:-}"
-case "${MODE}" in
-  good) IMAGE="registry.k8s.io/pause:3.10" ;;
-  bad) IMAGE="registry.k8s.io/pause:tag-does-not-exist-exp09" ;;
-  *) echo "Usage: $0 good|bad" >&2; exit 1 ;;
+CASE="${1:-}"
+PAUSE="registry.k8s.io/pause:3.10"
+BUSYBOX="registry.k8s.io/e2e-test-images/busybox:1.36.1-1"
+IMAGE="${PAUSE}"
+EXTRA=""
+case "${CASE}" in
+  healthy) EXPECT="" ;;
+  image-tag) EXPECT="KT003"; IMAGE="registry.k8s.io/pause:tag-does-not-exist" ;;
+  missing-configmap)
+    EXPECT="KT004"
+    EXTRA='      env:
+        - name: SETTING
+          valueFrom:
+            configMapKeyRef:
+              name: app-settings
+              key: setting'
+    ;;
+  crashloop)
+    EXPECT="KT002"; IMAGE="${BUSYBOX}"
+    EXTRA='      command: ["sh", "-c", "exit 1"]'
+    ;;
+  unschedulable)
+    EXPECT="KT005"
+    EXTRA='      resources:
+        requests:
+          cpu: "64"'
+    ;;
+  *) echo "Usage: $0 healthy|image-tag|missing-configmap|crashloop|unschedulable" >&2; exit 1 ;;
 esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 RESULTS="${SCRIPT_DIR}/results"
-NS="exp09-triage"
+NS="k8s-triage-live"
 CTX="kind-idp-local"
 mkdir -p "${RESULTS}"
 
@@ -31,52 +57,61 @@ k -n "${NS}" apply -f - >/dev/null <<EOF
 apiVersion: v1
 kind: Pod
 metadata:
-  name: pause
-  labels:
-    app: exp09-triage
+  name: app
 spec:
   containers:
-    - name: pause
+    - name: app
       image: ${IMAGE}
+${EXTRA}
 EOF
 
-deadline=$((SECONDS + 120))
-reason=""
-phase=""
+# Wait for the state the case is meant to produce, then run the tool once.
+deadline=$((SECONDS + 180))
+state=""
 while (( SECONDS < deadline )); do
-  phase="$(k -n "${NS}" get pod pause -o jsonpath='{.status.phase}' 2>/dev/null || true)"
-  reason="$(k -n "${NS}" get pod pause -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}' 2>/dev/null || true)"
-  if [[ "${MODE}" == "good" && "${phase}" == "Running" ]]; then
-    break
-  fi
-  if [[ "${MODE}" == "bad" && ( "${reason}" == "ErrImagePull" || "${reason}" == "ImagePullBackOff" ) ]]; then
-    break
-  fi
+  state="$(k -n "${NS}" get pod app -o json | python3 -c '
+import json, sys
+s = json.load(sys.stdin).get("status") or {}
+cs = (s.get("containerStatuses") or [{}])[0]
+waiting = ((cs.get("state") or {}).get("waiting") or {}).get("reason") or ""
+sched = next((c["status"] for c in s.get("conditions") or [] if c["type"] == "PodScheduled"), "")
+print("%s/%s/scheduled=%s" % (s.get("phase"), waiting or "-", sched))
+')"
+  case "${CASE}" in
+    healthy) [[ "${state}" == Running/* ]] && break ;;
+    image-tag) [[ "${state}" == */ErrImagePull/* || "${state}" == */ImagePullBackOff/* ]] && break ;;
+    missing-configmap) [[ "${state}" == */CreateContainerConfigError/* ]] && break ;;
+    crashloop) [[ "${state}" == */CrashLoopBackOff/* ]] && break ;;
+    unschedulable) [[ "${state}" == *scheduled=False ]] && break ;;
+  esac
   sleep 3
 done
 
-k -n "${NS}" get pod pause -o json | python3 -c '
+k -n "${NS}" get pod app -o json | python3 -c '
 import json, sys
 pod = json.load(sys.stdin)
 status = pod.get("status") or {}
-containers = status.get("containerStatuses") or [{}]
-state = (containers[0].get("state") or {})
-waiting = state.get("waiting") or {}
-running = state.get("running") or {}
+cs = (status.get("containerStatuses") or [{}])[0]
+waiting = (cs.get("state") or {}).get("waiting") or {}
 print(json.dumps({
     "image": pod["spec"]["containers"][0]["image"],
     "phase": status.get("phase"),
     "waiting_reason": waiting.get("reason"),
     "waiting_message": (waiting.get("message") or "")[:300],
-    "running": bool(running),
+    "restart_count": cs.get("restartCount"),
+    "pod_scheduled": next((c["status"] for c in status.get("conditions") or [] if c["type"] == "PodScheduled"), None),
 }))
-' > "${RESULTS}/${MODE}-pod.json"
+' > "${RESULTS}/${CASE}-pod.json"
 
 set +e
 uv run --project "${REPO_ROOT}" k8s-triage inspect \
   --namespace "${NS}" --context "${CTX}" --format json --fail-on high \
-  > "${RESULTS}/${MODE}.json" 2> "${RESULTS}/${MODE}.err"
+  > "${RESULTS}/${CASE}.json" 2> "${RESULTS}/${CASE}.err"
 code=$?
 set -e
-echo "${code}" > "${RESULTS}/${MODE}.exit"
-echo "mode=${MODE} phase=${phase} reason=${reason} exit=${code}"
+echo "${code}" > "${RESULTS}/${CASE}.exit"
+[[ -s "${RESULTS}/${CASE}.err" ]] || rm -f "${RESULTS}/${CASE}.err"
+
+rules="$(python3 -c 'import json,sys; print(",".join(f["rule_id"] for f in json.load(open(sys.argv[1]))["findings"]))' "${RESULTS}/${CASE}.json")"
+echo "case=${CASE} state=${state} exit=${code} rules=[${rules}] expected=[${EXPECT}]"
+[[ "${rules}" == "${EXPECT}" ]]

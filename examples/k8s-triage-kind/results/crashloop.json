@@ -1,0 +1,26 @@
+{
+  "tool": "k8s-triage",
+  "target": "live:kind-idp-local/k8s-triage-live",
+  "summary": {
+    "documents_scanned": 3,
+    "total_findings": 1,
+    "by_severity": {
+      "CRITICAL": 0,
+      "HIGH": 1,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "INFO": 0
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "KT002",
+      "severity": "HIGH",
+      "resource": "Pod/k8s-triage-live/app",
+      "location": "container/app",
+      "message": "Container 'app' is in CrashLoopBackOff (restarts=1, last_reason=Error, last_exit_code=1). Event: Back-off restarting failed container app in pod app_k8s-triage-live(dd364c46-2e06-4a1a-9ef7-7a93aaf43a3d)",
+      "remediation": "Inspect previous logs (`kubectl logs <pod> -c <container> --previous`) to resolve the recurring startup or runtime crash."
+    }
+  ],
+  "passed": false
+}

@@ -1,0 +1,26 @@
+{
+  "tool": "k8s-triage",
+  "target": "live:kind-idp-local/k8s-triage-live",
+  "summary": {
+    "documents_scanned": 3,
+    "total_findings": 1,
+    "by_severity": {
+      "CRITICAL": 0,
+      "HIGH": 1,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "INFO": 0
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "KT005",
+      "severity": "HIGH",
+      "resource": "Pod/k8s-triage-live/app",
+      "location": "pod/scheduling",
+      "message": "Pod is Pending/Unschedulable (insufficient CPU/memory capacity; node taint/toleration mismatch). Evidence: 0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.",
+      "remediation": "Align resource requests (CPU/memory/GPU), nodeSelector/affinity, and tolerations with available cluster nodes or scale the matching node pool."
+    }
+  ],
+  "passed": false
+}
