@@ -66,6 +66,16 @@ ${EXTRA}
 EOF
 
 # Wait for the state the case is meant to produce, then run the tool once.
+expected_state() {
+  case "${CASE}" in
+    healthy) [[ "${state}" == Running/* ]] ;;
+    image-tag) [[ "${state}" == */ErrImagePull/* || "${state}" == */ImagePullBackOff/* ]] ;;
+    missing-configmap) [[ "${state}" == */CreateContainerConfigError/* ]] ;;
+    crashloop) [[ "${state}" == */CrashLoopBackOff/* ]] ;;
+    unschedulable) [[ "${state}" == *scheduled=False ]] ;;
+  esac
+}
+
 deadline=$((SECONDS + 180))
 state=""
 while (( SECONDS < deadline )); do
@@ -77,15 +87,15 @@ waiting = ((cs.get("state") or {}).get("waiting") or {}).get("reason") or ""
 sched = next((c["status"] for c in s.get("conditions") or [] if c["type"] == "PodScheduled"), "")
 print("%s/%s/scheduled=%s" % (s.get("phase"), waiting or "-", sched))
 ')"
-  case "${CASE}" in
-    healthy) [[ "${state}" == Running/* ]] && break ;;
-    image-tag) [[ "${state}" == */ErrImagePull/* || "${state}" == */ImagePullBackOff/* ]] && break ;;
-    missing-configmap) [[ "${state}" == */CreateContainerConfigError/* ]] && break ;;
-    crashloop) [[ "${state}" == */CrashLoopBackOff/* ]] && break ;;
-    unschedulable) [[ "${state}" == *scheduled=False ]] && break ;;
-  esac
+  if expected_state; then
+    break
+  fi
   sleep 3
 done
+if ! expected_state; then
+  echo "Timed out waiting for case=${CASE}; last pod state=${state}" >&2
+  exit 1
+fi
 
 k -n "${NS}" get pod app -o json | python3 -c '
 import json, sys
@@ -113,5 +123,9 @@ echo "${code}" > "${RESULTS}/${CASE}.exit"
 [[ -s "${RESULTS}/${CASE}.err" ]] || rm -f "${RESULTS}/${CASE}.err"
 
 rules="$(python3 -c 'import json,sys; print(",".join(f["rule_id"] for f in json.load(open(sys.argv[1]))["findings"]))' "${RESULTS}/${CASE}.json")"
-echo "case=${CASE} state=${state} exit=${code} rules=[${rules}] expected=[${EXPECT}]"
-[[ "${rules}" == "${EXPECT}" ]]
+expected_code=1
+if [[ "${CASE}" == "healthy" ]]; then
+  expected_code=0
+fi
+echo "case=${CASE} state=${state} exit=${code} expected_exit=${expected_code} rules=[${rules}] expected=[${EXPECT}]"
+[[ "${code}" == "${expected_code}" && "${rules}" == "${EXPECT}" ]]

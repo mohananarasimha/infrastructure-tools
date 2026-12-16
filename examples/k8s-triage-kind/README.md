@@ -22,7 +22,7 @@ An earlier run (#10) checked one fault, a missing image tag. This run covers fiv
 - **Namespace:** `k8s-triage-live`, recreated for each case and deleted afterwards. One pod named `app`, one container named `app`.
 - **Tool:** `k8s-triage inspect --namespace k8s-triage-live --context kind-idp-local --format json --fail-on high`.
 
-[`run-check.sh`](run-check.sh) waits (up to 180 s) until the pod reaches the state its case is meant to produce, records the pod status, runs the tool once, and exits non-zero unless the reported `rule_id` list equals the expected one.
+[`run-check.sh`](run-check.sh) fails if the pod does not reach the expected state within 180 s. Otherwise it records the pod status, runs the tool once, and checks both the reported `rule_id` list and the CLI exit code.
 
 ```bash
 for c in healthy image-tag missing-configmap crashloop unschedulable; do
